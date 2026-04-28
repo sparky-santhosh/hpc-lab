@@ -1,0 +1,92 @@
+Script started on Wednesday 11 February 2026 02:33:35 PM IST
+[23bcs113@mepcolinux ex3]$cat collective.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<time.h>
+#include<mpi.h>
+#define rand_limit 5
+int main(int argc, char **argv)
+{
+    int rank, size;
+    int *full_array = NULL;
+    int array_size;
+    int *local_array = NULL;
+    int target_number;
+    int local_count = 0, global_count = 0;
+    int element_per_proc;
+
+    MPI_Init(&argc, &argv);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    element_per_proc = array_size / size;
+
+    if(rank == 0)
+    {
+	srand(time(NULL));
+        printf("Enter the number to find: ");
+	fflush(stdout);
+        scanf("%d", &target_number);
+	printf("Enter the number of elements : ");
+	fflush(stdout);
+	scanf("%d",&array_size);
+        full_array = (int*)malloc(array_size * sizeof(int));
+        printf("Array: ");
+        for(int i = 0; i < array_size; i++)
+        {
+            full_array[i] = rand()%50;
+            printf("%d ", full_array[i]);
+        }
+
+       	element_per_proc = array_size / size;
+
+	fflush(stdout);
+        printf("\n");
+    }
+    MPI_Bcast(&element_per_proc,1,MPI_INT,0,MPI_COMM_WORLD);
+    MPI_Bcast(&target_number, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    local_array = (int*)malloc(element_per_proc * sizeof(int));
+
+    MPI_Scatter(full_array, element_per_proc, MPI_INT,local_array, element_per_proc, MPI_INT,0, MPI_COMM_WORLD);
+
+    for(int i = 0; i < element_per_proc; i++)
+    {
+        if(local_array[i] == target_number)
+        {
+            local_count++;
+        }
+    }
+
+    printf("Process %d received %d elements and found: %d \n",
+           rank, element_per_proc, local_count);
+
+    MPI_Reduce(&local_count, &global_count, 1, MPI_INT,
+               MPI_SUM, 0, MPI_COMM_WORLD);
+
+    if(rank == 0)
+    {
+        printf("Total frequency of number %d is %d\n",target_number, global_count);
+        free(full_array);
+    }
+
+    free(local_array);
+    MPI_Finalize();
+
+    return 0;
+}
+
+
+[23bcs113@mepcolinux ex3]$cat output.txt
+II-B2@gbl:~/hpc$ mpiexec -n 4 ./com
+Enter the number to find: 34
+Enter the number of elements : 52
+Array: 31 25 2 25 37 21 18 42 14 29 37 28 46 38 44 48 37 31 35 7 34 12 26 4 13 9 48 22 15 7 7 48 32 12 23 22 33 41 16 47 20 3 28 19 41 22 17 30 5 2 39 39 
+Process 0 received 13 elements and found: 0 
+Process 2 received 13 elements and found: 0 
+Process 3 received 13 elements and found: 0 
+
+[23bcs113@mepcolinux ex3]$exit
+exit
+
+Script done on Wednesday 11 February 2026 02:33:50 PM IST

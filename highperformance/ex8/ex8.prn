@@ -1,0 +1,178 @@
+Script started on Wednesday 08 April 2026 04:04:12 PM IST
+[?1034h[23bcs113@mepcolinux ex8]$cat pg1.c
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int n, constant;
+    printf("Enter size of array: ");
+    scanf("%d", &n);
+    int A[n];
+
+    printf("Enter array elements :\n");
+    for(int i = 0; i < n; i++) {
+        scanf("%d", &A[i]);
+    }
+
+    printf("Enter constant value: ");
+    scanf("%d", &constant);
+
+    #pragma omp parallel for
+    for(int i = 0; i < n; i++) {
+        A[i] = A[i] + constant;
+    }
+
+    printf("Updated array:\n");
+    for(int i = 0; i < n; i++) {
+        printf("%d ", A[i]);
+    }
+
+    return 0;
+}
+
+[23bcs113@mepcolinux ex8]$./pg1
+Enter size of array: 7
+Enter array elements :
+1 2 3 4 5 6 7  
+Enter constant value: 6
+Updated array:
+7 8 9 10 11 12 13 [23bcs113@mepcolinux ex8]$cat pg2.c
+#include <stdio.h>
+#include <omp.h>
+
+int main() {
+    int n;
+
+
+    printf("Enter size of arrays: ");
+    scanf("%d", &n);
+
+    int A[n], B[n], C[n];
+
+    printf("Enter elements of array A:\n");
+    for(int i = 0; i < n; i++) {
+        scanf("%d", &A[i]);
+    }
+
+    printf("Enter elements of array B:\n");
+    for(int i = 0; i < n; i++) {
+        scanf("%d", &B[i]);
+    }
+
+    #pragma omp parallel for
+    for(int i = 0; i < n; i++) {
+        C[i] = A[i] + B[i];
+    }
+
+    printf("Resultant array:\n");
+    for(int i = 0; i < n; i++) {
+        printf("%d ", C[i]);
+    }
+    printf("\n");
+    return 0;
+}
+
+[23bcs113@mepcolinux ex8]$./pg2
+Enter size of arrays: 7
+Enter elements of array A:
+ 1 2 3 4 5 6 7
+Enter elements of array B:
+1 2 3 4 5 6 7
+Resultant array:
+2 4 6 8 10 12 14 
+[23bcs113@mepcolinux ex8]$cat pg3.c
+#include<stdio.h>
+#include<omp.h>
+#include<stdlib.h>
+
+int main(){
+   int n, i, j;
+
+   printf("Enter matrix dimension : ");
+   scanf("%d", &n);
+   int A[n][n], res[n][n];
+   printf("Enter matrix A:\n");
+   for(i = 0; i < n; i++){
+      for(j = 0; j < n; j++)
+	 scanf("%d", &A[i][j]);
+   }
+#pragma omp parallel for 
+   for(i = 0; i < n; i++){
+      for(j = 0; j < n; j++)
+	 res[i][j] = A[i][n-1-j];
+   }
+
+   printf("\n");
+   printf("Mirror Matrix:\n");
+   for(i = 0; i < n; i++){
+      for(j = 0; j < n; j++)
+	 printf("%d ", res[i][j]);
+      printf("\n");
+   }
+   return 0;
+}
+[23bcs113@mepcolinux ex8]$./pg3
+Enter matrix dimension : 3
+Enter matrix A:
+1 2 3  
+4 5 6
+7 8 9
+
+Mirror Matrix:
+3 2 1 
+6 5 4 
+9 8 7 
+[23bcs113@mepcolinux ex8]$ca [Kt pg4.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<omp.h>
+
+int main(){
+   int n, i;
+
+
+   printf("Enter no. of elements: ");
+   scanf("%d", &n);
+
+   int a[n], res[n];
+
+   printf("Enter array: ");
+   for(i = 0; i < n; i++){
+      scanf("%d", &a[i]);
+   }
+
+   //#pragma omp parallel for
+   for(i = 0; i < n; i++){
+      res[i] = a[i];
+   }
+  
+   //#pragma omp parallel for
+   for(int step = 1; step < n; step *= 2){
+      #pragma omp parallel for
+      for(i = step; i < n; i++){
+         if(res[i - step] < res[i]){
+            res[i] = res[i - step];
+         }
+      }
+   }
+
+   printf("Minimum value: %d\n", res[n-1]);
+
+   printf("Running minimum array:\n");
+   for(i = 0; i < n; i++)
+      printf("%d ", res[i]);
+
+   printf("\n");
+   return 0;
+}
+
+[23bcs113@mepcolinux ex8]$./pg4
+Enter no. of elements: 7
+Enter array: 9 7 5 8 0 6 4
+Minimum value: 0
+Running minimum array:
+9 7 5 5 0 0 0 
+[23bcs113@mepcolinux ex8]$exit
+exit
+
+Script done on Wednesday 08 April 2026 04:05:33 PM IST

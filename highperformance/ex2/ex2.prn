@@ -1,0 +1,111 @@
+Script started on Wednesday 04 February 2026 04:17:42 PM IST
+[23bcs113@mepcolinux ex3]$cat ex3.txt
+III-B2@gbl:~/hpc$ ls
+a.out  com  com.c  hell  hell.c  odd  odd.c
+III-B2@gbl:~/hpc$ cat hell.c
+
+#include <mpi.h>
+#include <stdio.h>
+
+int main(int argc, char *argv[]) {
+    MPI_Init(&argc, &argv);
+
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    printf("Hello process %d\n", rank);
+    fflush(stdout);
+
+    MPI_Finalize();
+    return 0;
+}
+
+III-B2@gbl:~/hpc$ mpiexec -n 4 hell
+
+Hello process 3
+Hello process 0
+Hello process 1
+Hello process 2
+
+III-B2@gbl:~/hpc$ cat odd.c
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <mpi.h>
+
+int isPalindrome(char str[]){
+    int i = 0, j = strlen(str) - 1;
+    while (i < j){
+        if (str[i] != str[j])
+            return 0;
+        i++;
+        j--;
+    }
+    return 1;
+}
+
+void toUpperCase(char str[]){
+    for (int i = 0; str[i]; i++)
+        str[i] = toupper(str[i]);
+}
+
+int main(int argc, char *argv[]){
+    int rank, size;
+    char message[50];
+
+    MPI_Init(&argc, &argv);
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+    char inp[4][50] = {"racecar", "malayalam", "ramsanthosh", "welcome"};
+    if (rank == 0){
+        MPI_Status status;
+        for (int i = 1; i < size; i++){
+            MPI_Recv(message, 50, MPI_CHAR, MPI_ANY_SOURCE,
+                     MPI_ANY_TAG, MPI_COMM_WORLD, &status);
+            int sender = status.MPI_SOURCE;
+            int type = status.MPI_TAG;
+
+            if (type == 1){
+                toUpperCase(message);
+                printf("\nprocess %d : uppercase = %s \n",
+                       sender, message);
+            }else if (type == 2){
+                if (isPalindrome(message))
+                    printf("\nprocess %d : %s is Palindrome \n",
+                           sender, message);
+                else
+                    printf("\nprocess %d : %s is NOT Palindrome \n",
+                           sender, message);
+            }
+        }
+    }
+    else{
+        if (rank % 2 == 1){
+            strcpy(message, inp[rank-1]);
+            MPI_Send(message, 50, MPI_CHAR, 0, 1, MPI_COMM_WORLD);
+        }else{
+            strcpy(message, inp[rank-1]);
+            MPI_Send(message, 50, MPI_CHAR, 0, 2, MPI_COMM_WORLD);
+        }
+    }
+
+    MPI_Finalize();
+    return 0;
+}
+
+
+III-B2@gbl:~/hpc$ mpiexec -n 5 odd
+
+process 3 : uppercase = RAMSANTHOSH 
+
+process 1 : uppercase = RACECAR 
+
+process 2 : malayalam is Palindrome 
+
+process 4 : welcome is NOT Palindrome 
+
+[23bcs113@mepcolinux ex3]$exit
+exit
+
+Script done on Wednesday 04 February 2026 04:17:50 PM IST

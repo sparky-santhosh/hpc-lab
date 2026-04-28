@@ -1,0 +1,8 @@
+II-B2@gbl:~/hpc$ mpiexec -n 4 ./com
+Enter the number to find: 34
+Enter the number of elements : 52
+Array: 31 25 2 25 37 21 18 42 14 29 37 28 46 38 44 48 37 31 35 7 34 12 26 4 13 9 48 22 15 7 7 48 32 12 23 22 33 41 16 47 20 3 28 19 41 22 17 30 5 2 39 39 
+Process 0 received 13 elements and found: 0 
+Process 2 received 13 elements and found: 0 
+Process 3 received 13 elements and found: 0 
+

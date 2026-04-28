@@ -1,0 +1,121 @@
+Script started on Saturday 25 April 2026 02:13:51 PM IST
+[23bcs113@mepcolinux ex9]$cat trap.c
+#include <stdio.h>
+#include <omp.h>
+
+// The function we are integrating (e.g., f(x) = x^2)
+double f(double x) {
+    return x * x;
+}
+
+int main() {
+    double a,b;
+    int i,n;
+    printf("Enter a,b,n:");
+    scanf("%lf %lf %d",&a,&b,&n);
+    double h = (b - a) / n;
+    double total_area;
+    total_area = (f(a) + f(b)) / 2.0;
+    printf("For region 0 area is %lf\n",total_area);
+    #pragma omp parallel for reduction(+:total_area)
+    for (i = 1; i < n; i++) {
+        total_area += f(a + i * h);
+	printf("For region %d area is %lf\n",i,f(a+i*h));
+    }
+    total_area = total_area * h;
+    printf("Estimated Area: %f\n", total_area);
+    return 0;
+}
+[23bcs113@mepcolinux ex9]$./trap
+Enter a,b,n:0 3 5
+For region 0 area is 4.500000
+For region 1 area is 0.360000
+For region 2 area is 1.440000
+For region 3 area is 3.240000
+For region 4 area is 5.760000
+Estimated Area: 9.180000
+[23bcs113@mepcolinux ex9]$cat div.c
+#include<stdio.h>
+int main(){
+   int n,k,i,ls=0;
+   printf("Enter the no of array elements : ");
+   scanf("%d",&n);
+   int arr[n];
+   for(i=0;i<n;i++)
+      scanf("%d",&arr[i]);
+   printf("Enter the value of \'K\': ");
+   scanf("%d",&k);
+#pragma omp parallel for reduction(+:ls)
+   for(i=0;i<n;i++){
+      if(arr[i]%k==0)
+	 ls+=arr[i];
+   }
+   printf("Sum of numbers divisible by \"%d\" : %d",k,ls);
+}
+[23bcs113@mepcolinux ex9]$./div
+Enter the no of array elements : 5
+1 2 3 4 5
+Enter the value of 'K': 2
+Sum of numbers divisible by "2" : 6[23bcs113@mepcolinux ex9]$./div
+Enter the no of array elements : 8
+35 96 74 71 56 63 54 85
+Enter the value of 'K': 7
+Sum of numbers divisible by "7" : 154[23bcs113@mepcolinux ex9]$cat saddle.c
+#include <stdio.h>
+#include <omp.h>
+int main() {
+    int n,i,j,k,c=0;
+    printf("Enter matrix dimension: ");
+    scanf("%d",&n);
+    int arr[n][n];
+    printf("Enter the elements of the matrix:\n");
+    for (i = 0; i < n; i++) {
+        for (j = 0; j < n; j++) {
+            scanf("%d", &arr[i][j]);
+        }
+    }
+    #pragma omp parallel for reduction(+:c)
+    for (i = 0; i < n; i++) {
+        int row_min = arr[i][0];
+        int col_index = 0;
+        for (j = 1; j < n; j++) {
+            if (arr[i][j] < row_min) {
+                row_min = arr[i][j];
+                col_index = j;
+            }
+        }
+        int f = 1;
+        for (k = 0; k <n; k++) {
+            if (arr[k][col_index] > row_min) {
+                f = 0;
+                break;
+            }
+        }
+        if (f) {
+            c++;
+        }
+    }
+    printf("\nTotal Saddle Points found: %d\n", c);
+    return 0;
+}
+
+[23bcs113@mepcolinux ex9]$./saddle
+Enter matrix dimension: 3
+Enter the elements of the matrix:
+7 8 7
+4 5 4
+7 4 7
+
+Total Saddle Points found: 1
+[23bcs113@mepcolinux ex9]$./saddle
+Enter matrix dimension: 3
+Enter the elements of the matrix:
+7 8 7
+4 5 9
+7 9 7
+
+Total Saddle Points found: 2
+[23bcs113@mepcolinux ex9]$exit
+exit
+
+Script done on Saturday 25 April 2026 02:16:56 PM IST

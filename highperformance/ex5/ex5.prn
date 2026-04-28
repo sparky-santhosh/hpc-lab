@@ -1,0 +1,368 @@
+Script started on Wednesday 18 March 2026 03:26:42 PM IST
+[23bcs113@mepcolinux ex5]$cat ex5
+III-B2@gbl:~/hpc/ex5$ cat arr1.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+
+int arr[100], n, nt, sum[10];
+
+void* sum_arr(void* args){
+   
+    long tid = (long)args; 
+    int i;
+    int beg = tid * (n / nt);
+    int end = beg + (n / nt);
+    
+    if(tid == nt - 1)
+        end = n;
+        
+    sum[tid] = 0;
+    for(i = beg; i < end; i++) {
+        sum[tid] += arr[i]; 
+    }
+    return NULL;
+}
+
+int main(){
+    pthread_t threads[10];
+    int totsum = 0, i;
+    
+    printf("Enter the number of elements: ");
+    scanf("%d", &n);
+    printf("Enter the array elements: ");
+    for(i = 0; i < n; i++)
+        scanf("%d", &arr[i]);
+        
+    printf("Enter the number of threads: ");
+    scanf("%d", &nt);
+    
+    for(i = 0; i < nt; i++) {
+        pthread_create(&threads[i], NULL, sum_arr, (void*)(long)i);
+    }
+    
+    for(i = 0; i < nt; i++){
+        pthread_join(threads[i], NULL);
+        totsum += sum[i];
+    }
+    
+    printf("Total Sum = %d\n", totsum);
+    return 0;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./arr
+Enter the number of elements: 10
+Enter the array elements: 1 2 3 4 5 6 7 8 9 10
+Enter the number of threads: 4
+Total Sum = 55
+III-B2@gbl:~/hpc/ex5$ cat hello.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+int thread_count;
+void* hello(void* rank);
+int main(int argc,char* argv[]){
+	long thread;
+	pthread_t* thread_handle;
+	thread_count=strtol(argv[1],NULL,10);
+	thread_handle=(pthread_t*)malloc(thread_count*sizeof(pthread_t));
+	for(thread=0;thread<thread_count;thread++)
+	{
+		pthread_create(&thread_handle[thread],NULL,hello,(void*)thread);
+	}
+	printf("Hello from the main thread");
+	for(thread=0;thread<thread_count;thread++)
+		pthread_join(thread_handle[thread],NULL);
+	free(thread_handle);
+	return 0;
+}
+void* hello(void* rank){
+	long my_rank =(long) rank;
+	printf("Hello from thread %ld of %d\n",my_rank,thread_count);
+	return NULL;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./hell -4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell -n 4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell -n4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell 4
+Hello from the main threadHello from thread 2 of 4
+Hello from thread 3 of 4
+Hello from thread 1 of 4
+Hello from thread 0 of 4
+III-B2@gbl:~/hpc/ex5$ ls
+a.out  arr  arr1  arr1.c  arr.c  ex5.prn  hell  hello.c  mat  mat.c
+III-B2@gbl:~/hpc/ex5$ cat mat.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+int a[100][100],b[100][100],c[100][100],d[100][100],m,n,r,tc;
+void* mat_add(void* args){
+	int i,j;
+	for(i=0;i<n;i++)
+		for(j=0;j<n;j++)
+			c[i][j]=a[i][j]+b[i][j];
+	printf("Result after addition: \n");
+	for(i=0;i<n;i++)
+	{
+		for(j=0;j<n;j++){
+			printf(" %d ",c[i][j]);
+		}
+		printf("\n");
+	}
+	printf("\n");
+	return NULL;
+}
+void* mat_mul(void* args){
+	int i,j,k;
+	for(i=0;i<m;i++)
+		for(j=0;j<r;j++){
+			d[i][j]=0;
+			for(k=0;k<r;k++)
+				d[i][j]+=a[i][k]*b[k][j];
+		}
+	printf("Result after multiplication:\n");
+	for(i=0;i<n;i++)
+	{
+		for(j=0;j<n;j++)
+			printf(" %d ",d[i][j]);
+		printf("\n");
+	}
+	return NULL;
+}
+int main(int argc,char* argv[]){
+	long t;
+	int i,j;
+	pthread_t *th;
+	tc = strtol(argv[1],NULL,10);
+	th=(pthread_t*)malloc(tc*sizeof(pthread_t));
+	printf("Enter matrix dimension: ");
+	scanf("%d",&n);
+	r=m=n;
+	printf("Enter the matrix A:\n");
+	for(i=0;i<m;i++)
+		for(j=0;j<m;j++){
+			scanf("%d",&a[i][j]);
+		}
+	printf("Enter the matrix B:\n");
+	for(i=0;i<m;i++)
+                for(j=0;j<m;j++){
+                        scanf("%d",&b[i][j]);
+                }
+	pthread_create(&th[0],NULL,mat_add,NULL);
+	pthread_create(&th[1],NULL,mat_mul,NULL);
+	pthread_join(th[0],NULL);
+	pthread_join(th[1],NULL);
+	return 0;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./mat
+Segmentation fault (core dumped)
+III-B2@gbl:~/hpc/ex5$ ./mat 2
+Enter matrix dimension: 3
+Enter the matrix A:
+1 2 3
+4 5 6
+7 8 9
+Enter the matrix B:
+1 2 3
+4 5 
+6
+7 8 9
+Result after addition: 
+ 2  4  6 
+ 8  10  12 
+ 14  16  18 
+
+Result after multiplication:
+ 30  36  42 
+ 66  81  96 
+ 102  126  150 
+III-B2@gbl:~/hpc/ex5$ exit
+exit
+Script done.
+III-B2@gbl:~/hpc/ex5$ cat ex5.prn 
+Script started on 2026-03-18 15:43:39+05:30 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="198" LINES="46"]
+III-B2@gbl:~/hpc/ex5$ cat arr1.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+
+int arr[100], n, nt, sum[10];
+
+void* sum_arr(void* args){
+   
+    long tid = (long)args; 
+    int i;
+    int beg = tid * (n / nt);
+    int end = beg + (n / nt);
+    
+    if(tid == nt - 1)
+        end = n;
+        
+    sum[tid] = 0;
+    for(i = beg; i < end; i++) {
+        sum[tid] += arr[i]; 
+    }
+    return NULL;
+}
+
+int main(){
+    pthread_t threads[10];
+    int totsum = 0, i;
+    
+    printf("Enter the number of elements: ");
+    scanf("%d", &n);
+    printf("Enter the array elements: ");
+    for(i = 0; i < n; i++)
+        scanf("%d", &arr[i]);
+        
+    printf("Enter the number of threads: ");
+    scanf("%d", &nt);
+    
+    for(i = 0; i < nt; i++) {
+        pthread_create(&threads[i], NULL, sum_arr, (void*)(long)i);
+    }
+    
+    for(i = 0; i < nt; i++){
+        pthread_join(threads[i], NULL);
+        totsum += sum[i];
+    }
+    
+    printf("Total Sum = %d\n", totsum);
+    return 0;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./arr
+Enter the number of elements: 10
+Enter the array elements: 1 2 3 4 5 6 7 8 9 10
+Enter the number of threads: 4
+Total Sum = 55
+III-B2@gbl:~/hpc/ex5$ cat hello.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+int thread_count;
+void* hello(void* rank);
+int main(int argc,char* argv[]){
+	long thread;
+	pthread_t* thread_handle;
+	thread_count=strtol(argv[1],NULL,10);
+	thread_handle=(pthread_t*)malloc(thread_count*sizeof(pthread_t));
+	for(thread=0;thread<thread_count;thread++)
+	{
+		pthread_create(&thread_handle[thread],NULL,hello,(void*)thread);
+	}
+	printf("Hello from the main thread");
+	for(thread=0;thread<thread_count;thread++)
+		pthread_join(thread_handle[thread],NULL);
+	free(thread_handle);
+	return 0;
+}
+void* hello(void* rank){
+	long my_rank =(long) rank;
+	printf("Hello from thread %ld of %d\n",my_rank,thread_count);
+	return NULL;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./hell -4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell -n 4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell -n4
+Hello from the main threadIII-B2@gbl:~/hpc/ex5$ ./hell 4
+Hello from the main threadHello from thread 2 of 4
+Hello from thread 3 of 4
+Hello from thread 1 of 4
+Hello from thread 0 of 4
+III-B2@gbl:~/hpc/ex5$ ls
+a.out  arr  arr1  arr1.c  arr.c  ex5.prn  hell  hello.c  mat  mat.c
+III-B2@gbl:~/hpc/ex5$ cat mat.c
+#include<stdio.h>
+#include<stdlib.h>
+#include<pthread.h>
+int a[100][100],b[100][100],c[100][100],d[100][100],m,n,r,tc;
+void* mat_add(void* args){
+	int i,j;
+	for(i=0;i<n;i++)
+		for(j=0;j<n;j++)
+			c[i][j]=a[i][j]+b[i][j];
+	printf("Result after addition: \n");
+	for(i=0;i<n;i++)
+	{
+		for(j=0;j<n;j++){
+			printf(" %d ",c[i][j]);
+		}
+		printf("\n");
+	}
+	printf("\n");
+	return NULL;
+}
+void* mat_mul(void* args){
+	int i,j,k;
+	for(i=0;i<m;i++)
+		for(j=0;j<r;j++){
+			d[i][j]=0;
+			for(k=0;k<r;k++)
+				d[i][j]+=a[i][k]*b[k][j];
+		}
+	printf("Result after multiplication:\n");
+	for(i=0;i<n;i++)
+	{
+		for(j=0;j<n;j++)
+			printf(" %d ",d[i][j]);
+		printf("\n");
+	}
+	return NULL;
+}
+int main(int argc,char* argv[]){
+	long t;
+	int i,j;
+	pthread_t *th;
+	tc = strtol(argv[1],NULL,10);
+	th=(pthread_t*)malloc(tc*sizeof(pthread_t));
+	printf("Enter matrix dimension: ");
+	scanf("%d",&n);
+	r=m=n;
+	printf("Enter the matrix A:\n");
+	for(i=0;i<m;i++)
+		for(j=0;j<m;j++){
+			scanf("%d",&a[i][j]);
+		}
+	printf("Enter the matrix B:\n");
+	for(i=0;i<m;i++)
+                for(j=0;j<m;j++){
+                        scanf("%d",&b[i][j]);
+                }
+	pthread_create(&th[0],NULL,mat_add,NULL);
+	pthread_create(&th[1],NULL,mat_mul,NULL);
+	pthread_join(th[0],NULL);
+	pthread_join(th[1],NULL);
+	return 0;
+}
+
+III-B2@gbl:~/hpc/ex5$ ./mat
+Segmentation fault (core dumped)
+III-B2@gbl:~/hpc/ex5$ ./mat 2
+Enter matrix dimension: 3
+Enter the matrix A:
+1 2 3
+4 5 6
+7 8 9
+Enter the matrix B:
+1 2 3
+4 5 
+6
+7 8 9
+Result after addition: 
+ 2  4  6 
+ 8  10  12 
+ 14  16  18 
+
+Result after multiplication:
+ 30  36  42 
+ 66  81  96 
+ 102  126  150 
+
+[23bcs113@mepcolinux ex5]$exit
+exit
+
+Script done on Wednesday 18 March 2026 03:26:47 PM IST
